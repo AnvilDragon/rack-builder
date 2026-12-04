@@ -1,1 +1,122 @@
-{}
+{
+  "srf27": {
+    "price": 950,
+    "url": "https://sysracks.com/product/27u-39-depth-it-telecom-cabinet-srf-27-6-10/",
+    "checked": "2026-12-03",
+    "source": "Sysracks"
+  },
+  "srf22": {
+    "price": 887.5,
+    "url": "https://sysracks.com/product/22u-39-depth-it-telecom-cabinet-srf-22-6-10/",
+    "checked": "2026-12-03",
+    "source": "Sysracks"
+  },
+  "srf18": {
+    "price": 837.5,
+    "url": "https://sysracks.com/product/18u-39-depth-it-telecom-cabinet-srf-18-6-10/",
+    "checked": "2026-12-03",
+    "source": "Sysracks"
+  },
+  "sys22": {
+    "price": 234,
+    "url": "https://www.newegg.com/sysracks-22u-dor-4-post-open-frame-server-rack/p/2BA-004S-00023",
+    "checked": "2026-12-03",
+    "source": "Newegg (Sysracks)"
+  },
+  "cp1500": {
+    "price": 359.95,
+    "url": "https://www.adorama.com/cyberpower-cp1500pfcrm2u-rackmount-pfc-sinewave-ups-1500va-1000w/p/cy1500pfc",
+    "checked": "2026-12-03",
+    "source": "Adorama"
+  },
+  "l4500": {
+    "price": 229.99,
+    "url": "https://www.newegg.com/rosewill-rsv-l4500u-black/p/N82E16811147328",
+    "checked": "2026-12-03",
+    "source": "Newegg"
+  },
+  "r4100": {
+    "price": 129.99,
+    "url": "https://www.newegg.com/rosewill-rsv-r4100u-black/p/N82E16811147332",
+    "checked": "2026-12-03",
+    "source": "Newegg"
+  },
+  "istar": {
+    "price": 64.99,
+    "url": "https://www.newegg.com/p/1W8-003D-000C5",
+    "checked": "2026-12-03",
+    "source": "Newegg"
+  },
+  "crs309": {
+    "price": 269,
+    "url": "https://www.microcom.us/crs3091g8s-in.html",
+    "checked": "2026-12-03",
+    "source": "Microcom"
+  },
+  "arc12": {
+    "price": 38.11,
+    "url": "https://www.arctic.de/us/P12-Pro-LN-5-Pack/ACFAN00349A",
+    "checked": "2026-12-03",
+    "source": "ARCTIC US store"
+  },
+  "arc8": {
+    "price": 10.99,
+    "url": "https://www.arctic.de/us/P8-PWM-PST/ACFAN00150A",
+    "checked": "2026-12-03",
+    "source": "ARCTIC US store"
+  },
+  "nic82599": {
+    "price": 40.93,
+    "url": "https://www.newegg.com/intel-x520-da2/p/N82E16833106143",
+    "checked": "2026-12-03",
+    "source": "Newegg (Cloud Computing LLC)"
+  },
+  "sr": {
+    "price": 25,
+    "url": "https://www.fs.com/products/36431.html",
+    "checked": "2026-12-03",
+    "source": "FS.com"
+  },
+  "om4": {
+    "price": 26,
+    "url": "https://www.fs.com/products/40254.html",
+    "checked": "2026-12-03",
+    "source": "FS.com"
+  },
+  "dac": {
+    "price": 14,
+    "url": "https://www.fs.com/products/74617.html",
+    "checked": "2026-12-03",
+    "source": "FS.com"
+  },
+  "hba": {
+    "price": 69.95,
+    "url": "https://www.ebay.com/itm/158291561097",
+    "checked": "2026-12-03",
+    "source": "eBay (Amador Emporium)"
+  },
+  "exos18": {
+    "price": 750,
+    "url": "https://www.newegg.com/seagate-exos-x18-st18000nm000j-18tb/p/1B4-00VK-00616",
+    "checked": "2026-12-03",
+    "source": "Newegg (E.O.L. Tech)"
+  },
+  "udmmax": {
+    "price": 660,
+    "url": "https://store.ui.com/us/en/products/udm-pro-max",
+    "checked": "2026-12-03",
+    "source": "Ubiquiti Store ($599 + surcharge)"
+  },
+  "smt1500": {
+    "price": 920.99,
+    "url": "https://www.newegg.com/apc-smt1500rm2uc-nema-5-15r/p/N82E16842301691",
+    "checked": "2026-12-03",
+    "source": "Newegg (IPC Store)"
+  },
+  "cx4712": {
+    "price": 476.09,
+    "url": "https://www.avadirect.com/CX4712-25-4U-Rackmount-Chassis-ATX-PSU-Support-360mm-AIO-Support-2x-5-25-10x-3-5-6x-2-5-Black/Product/16426792",
+    "checked": "2026-12-03",
+    "source": "AVADirect"
+  }
+}
