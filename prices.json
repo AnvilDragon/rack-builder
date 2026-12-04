@@ -2,19 +2,19 @@
   "srf27": {
     "price": 950,
     "url": "https://sysracks.com/product/27u-39-depth-it-telecom-cabinet-srf-27-6-10/",
-    "checked": "2026-12-03",
+    "checked": "2026-12-04",
     "source": "Sysracks"
   },
   "srf22": {
     "price": 887.5,
     "url": "https://sysracks.com/product/22u-39-depth-it-telecom-cabinet-srf-22-6-10/",
-    "checked": "2026-12-03",
+    "checked": "2026-12-04",
     "source": "Sysracks"
   },
   "srf18": {
     "price": 837.5,
     "url": "https://sysracks.com/product/18u-39-depth-it-telecom-cabinet-srf-18-6-10/",
-    "checked": "2026-12-03",
+    "checked": "2026-12-04",
     "source": "Sysracks"
   },
   "sys22": {
@@ -32,7 +32,7 @@
   "l4500": {
     "price": 229.99,
     "url": "https://www.newegg.com/rosewill-rsv-l4500u-black/p/N82E16811147328",
-    "checked": "2026-12-03",
+    "checked": "2026-12-04",
     "source": "Newegg"
   },
   "r4100": {
@@ -50,7 +50,7 @@
   "crs309": {
     "price": 269,
     "url": "https://www.microcom.us/crs3091g8s-in.html",
-    "checked": "2026-12-03",
+    "checked": "2026-12-04",
     "source": "Microcom"
   },
   "arc12": {
@@ -104,14 +104,14 @@
   "udmmax": {
     "price": 660,
     "url": "https://store.ui.com/us/en/products/udm-pro-max",
-    "checked": "2026-12-03",
+    "checked": "2026-12-04",
     "source": "Ubiquiti Store ($599 + surcharge)"
   },
   "smt1500": {
-    "price": 920.99,
+    "price": 814.99,
     "url": "https://www.newegg.com/apc-smt1500rm2uc-nema-5-15r/p/N82E16842301691",
-    "checked": "2026-12-03",
-    "source": "Newegg (IPC Store)"
+    "checked": "2026-12-04",
+    "source": "Newegg (TheITGate)"
   },
   "cx4712": {
     "price": 476.09,
