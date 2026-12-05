@@ -321,8 +321,8 @@ function renderSteps(R){
       return row}).join("");
     tot+=cost;got+=spent;if(!/optional/i.test(PN(n)))need+=left;
     const opt=/optional/i.test(PN(n)),wk=opt?null:affordWeek(need),od=wk?payDate(wk):null,past=od&&od<=new Date();
-    const when=left===0?"bought":opt?"optional, no date":wk==null?"":past?"order now":`order ~${fmtDate(od)}`;
-    const orderNote=left>0&&od?`<p class="when">${past?"You should have the money for this step now.":"Order this step around "+fmtDate(od)+", once your savings cover it."}</p>`:"";
+    const when=left===0?"bought":opt?"optional, no date":pc===0?"paused":wk==null?"":past?"order now":`order ~${fmtDate(od)}`;
+    const orderNote=pc>0&&left>0&&od?`<p class="when">${past?"You should have the money for this step now.":"Order this step around "+fmtDate(od)+", once your savings cover it."}</p>`:"";
     const complete=done===rows.length;if(!complete&&firstOpen===null)firstOpen=n;
     const open=openSteps.has(n)||(firstOpen===n&&!closedSteps.has(n));
     const note=S.notes&&S.notes[n]?`<p class="note">${esc(S.notes[n])}</p>`:"";
@@ -330,7 +330,7 @@ function renderSteps(R){
   }
   $("steps").innerHTML=h;$("stepSum").textContent=`${money(got)} spent of ${money(tot)}`;
   const fw=affordWeek(need);
-  $("budgetHint").textContent=pc>0&&fw?`Saving ${money(pc)} a paycheck from Oct 6, 2026, plus about $53 more a week as your Perpay items get paid off (fully by late Feb 2027), covers everything except the optional extras (${money(need)}) by about ${fmtDate(payDate(fw))}. Assumes weekly paydays, no new Perpay purchases, and buying in step order.`:"Set an amount to see when each step fits.";
+  $("budgetHint").textContent=pc===0?"Rack fund paused. Put in what you save per paycheck when you start again and the order dates come back.":pc>0&&fw?`Saving ${money(pc)} a paycheck from Oct 6, 2026, plus about $53 more a week as your Perpay items get paid off (fully by late Feb 2027), covers everything except the optional extras (${money(need)}) by about ${fmtDate(payDate(fw))}. Assumes weekly paydays, no new Perpay purchases, and buying in step order.`:"Set an amount to see when each step fits.";
   $("inflight").innerHTML=live.length?`<div class="inflight"><h3>On the way</h3>${live.map(({i,o,st})=>`<div class="ir"><span class="pill ${st}">${st}</span><span>${esc(i.name)}</span>${o.store?`<span class="hint">${esc(o.store)}</span>`:""}${o.orderNo?`<span class="when">#${esc(o.orderNo)}</span>`:""}${o.tracking?`<a class="lk" href="${esc(trackUrl(o.tracking))}" target="_blank" rel="noopener">Track</a>`:""}</div>`).join("")}</div>`:"";
 }
 const openSteps=new Set(),closedSteps=new Set();
@@ -469,7 +469,7 @@ $("viewApps").addEventListener("click",e=>{const m=e.target.closest("[data-apmod
   else if(act==="color"){const a=A.apps[i];a.color=APAL[(APAL.indexOf(a.color)+1)%APAL.length]}
   renderApps();apSave()});
 /* ---------- backup / move ---------- */
-$("exportData").addEventListener("click",()=>{const data={rackBuilder:1,orders:DB?ORD:(S.orders||{}),settings:{perCheck:getPerCheck()},apps:apState(),plan:{key:KEY,w:W}};
+$("exportData").addEventListener("click",()=>{const data={rackBuilder:1,orders:DB?ORD:(S.orders||{}),settings:{perCheck:getPerCheck()},apps:apState(),plan:{key:KEY,w:W},moto:MOTO};
   const txt=JSON.stringify(data);const done=()=>{$("xferMsg").textContent="Copied. Paste it into the other copy's import box."};
   navigator.clipboard?.writeText(txt).then(done).catch(()=>{const b=$("importBox");b.value=txt;b.select();$("xferMsg").textContent="Copy was blocked here, so the data is in the box below. Select it and copy."})});
 $("importData").addEventListener("click",async()=>{let d;try{d=JSON.parse($("importBox").value)}catch(e){$("xferMsg").textContent="That isn't Rack Builder data. Copy it again from the other copy.";return}
@@ -477,14 +477,90 @@ $("importData").addEventListener("click",async()=>{let d;try{d=JSON.parse($("imp
   try{if(d.plan&&d.plan.w&&d.plan.w.builds){W=d.plan.w;S=W.builds[W.active]||W.builds.upgrade;save()}
     if(d.apps&&Array.isArray(d.apps.apps)){AP=d.apps;apSave()}
     if(d.settings&&typeof d.settings.perCheck==="number"){perCheck=d.settings.perCheck;try{localStorage.setItem("rb.perCheck",perCheck)}catch(e){}if(DB)await DB.doc("settings/budget").set({perCheck})}
+    if(d.moto&&d.moto.motoPlan===1){MOTO=d.moto;motoSave(true)}
     const o=d.orders||{};if(DB){for(const k in o){ORD[k]=o[k];await DB.doc("orders/"+k).set(o[k])}}else{S.orders=o}
     if(DB&&d.plan)await DB.doc("plan/state").set({key:KEY,w:JSON.parse(JSON.stringify(W))});
     render();if(VIEW==="apps")renderApps();$("xferMsg").textContent="Imported.";$("importBox").value=""}catch(e){$("xferMsg").textContent="Some of it didn't save. Try importing again."}});
+/* ---------- motorbike plan (data lives in moto/plan, never in this file) ---------- */
+let MOTO=(()=>{try{const v=JSON.parse(localStorage.getItem("rb.moto")||"null");return v&&v.motoPlan===1?v:null}catch(e){return null}})();
+let motoTimer=null,motoDirty=false;
+function motoSave(now){motoDirty=true;clearTimeout(motoTimer);const go=()=>{try{localStorage.setItem("rb.moto",JSON.stringify(MOTO))}catch(e){}
+  if(!DB){motoDirty=false;return}DB.doc("moto/plan").set(JSON.parse(JSON.stringify(MOTO))).then(()=>{motoDirty=false},e=>{motoDirty=false;const m=$("mMsg");if(m)m.textContent=e&&e.code==="conflict"?"Changed on another device. Reload to see the latest.":"Couldn't save. Try again in a moment."})};
+  if(now)go();else motoTimer=setTimeout(go,700)}
+const DAY=864e5;
+function dOnly(s){if(!s)return null;const [y,m,d]=String(s).split("-").map(Number);return y?new Date(y,m-1,d):null}
+function today0(){const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())}
+function motoWeekly(){return (MOTO.fund.weekly||[]).reduce((a,w)=>a+(+w.amt||0),0)}
+function motoBy(date){const f=MOTO.fund,t=today0(),day=+(f.payday??2);let n=0;
+  for(let d=new Date(t.getTime()+DAY);d<=date;d=new Date(d.getTime()+DAY))if(d.getDay()===day)n++;
+  const rd=dOnly(f.refund&&f.refund.date);return (+f.saved||0)+motoWeekly()*n+((f.refund&&rd&&rd<=date)?(+f.refund.amt||0):0)}
+function motoNeed(k){return (MOTO.costs||[]).filter(c=>c.status!=="bought").reduce((a,c)=>a+(+c[k]||0),0)}
+function motoReady(need){const t=today0();for(let i=0;i<=730;i++){const d=new Date(t.getTime()+i*DAY);if(motoBy(d)>=need)return d}return null}
+function motoEmpty(){$("viewMoto").innerHTML=`<div class="panel mempty"><h2>Motorbike</h2><p class="hint">No motorbike plan here yet. Load the plan file Claude gave you, or paste its contents below.</p>
+  <div class="row" style="margin-top:8px"><input type="file" id="mFile" accept=".json,application/json" aria-label="Plan file"></div>
+  <textarea id="mPaste" aria-label="Paste plan" placeholder="Paste the plan here"></textarea>
+  <div class="row" style="margin-top:6px"><button class="primary" id="mLoad" style="flex:0 0 auto">Load plan</button><span class="hint" id="mMsg"></span></div></div>`}
+function motoLoad(txt){let d;try{d=JSON.parse(txt)}catch(e){$("mMsg").textContent="That isn't a motorbike plan file.";return}
+  if(!d||d.motoPlan!==1){$("mMsg").textContent="That isn't a motorbike plan file.";return}MOTO=d;motoSave(true);renderMoto()}
+function renderMoto(){if(!MOTO){motoEmpty();return}const M=MOTO,f=M.fund,t=today0();
+  const lo=motoNeed("low"),hi=motoNeed("high"),bought=(M.costs||[]).filter(c=>c.status==="bought").reduce((a,c)=>a+(+c.paid||+c.high||0),0);
+  const have=+f.saved||0,goal=dOnly(M.goalDate),atGoal=goal?motoBy(goal):null,rLo=motoReady(lo),rHi=motoReady(hi);
+  const pct=hi>0?Math.min(100,have/hi*100):100,wk=motoWeekly();
+  const dueCls=x=>{if(x.done||!x.due)return"";const d=dOnly(x.due);return d<t?"late":(d-t)/DAY<=10?"soon":""};
+  const todo=(M.todo||[]).map((x,i)=>({x,i})).sort((a,b)=>(a.x.done-b.x.done)||String(a.x.due||"9").localeCompare(String(b.x.due||"9")));
+  $("viewMoto").innerHTML=`<div class="mstats">
+    <div class="stat"><b>${money(have)}</b><span>Bike fund now</span></div>
+    <div class="stat"><b>${money(lo)}–${money(hi)}</b><span>Still to buy</span></div>
+    <div class="stat total"><b>${money(Math.max(0,hi-have))}</b><span>Short (high end)</span></div>
+    <div class="stat"><b>${rHi?fmtDate(rHi):"–"}</b><span>Fully funded by</span></div></div>
+  <div class="mgrid"><div class="stack">
+    <div class="panel"><h2>Bike fund</h2><div class="mbar"><i style="width:${pct.toFixed(1)}%"></i></div>
+      <div class="mrow"><span class="nm">Saved so far</span><input type="number" id="mSaved" data-mf="saved" min="0" step="1" value="${esc(f.saved??0)}" aria-label="Saved so far"></div>
+      ${(f.weekly||[]).map((w,i)=>`<div class="mrow"><span class="nm">${esc(w.label)}</span><input type="number" id="mW${i}" data-mw="${i}" min="0" step="1" value="${esc(w.amt??0)}" aria-label="${esc(w.label)} per week"><span class="hint">/wk</span></div>`).join("")}
+      <div class="mrow"><span class="nm">${esc((f.refund&&f.refund.label)||"Tax refund")}</span><input type="number" id="mRa" data-mr="amt" min="0" step="1" value="${esc(f.refund?.amt??0)}" aria-label="Refund amount"><input type="date" id="mRd" data-mr="date" value="${esc(f.refund?.date||"")}" aria-label="Refund date"></div>
+      <div class="mproj"><span>Weekly total</span><span>${money(wk)} every ${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][+(f.payday??2)]}</span>
+        ${goal?`<span>By ${fmtDate(goal)}</span><span>${money(atGoal)} ${atGoal>=hi?"(covers everything)":atGoal>=lo?"(covers the low end)":"(short "+money(lo-atGoal)+" on the low end)"}</span>`:""}
+        <span>Low end funded</span><span>${rLo?fmtDate(rLo):"not within 2 years at this rate"}</span>
+        <span>High end funded</span><span>${rHi?fmtDate(rHi):"not within 2 years at this rate"}</span></div>
+      ${M.estimate?`<p class="hint" style="margin-top:8px">${esc(M.estimate)}</p>`:""}
+      <label class="f" style="margin-top:10px;max-width:200px">Target date<input type="date" id="mGoal" data-mg="1" value="${esc(M.goalDate||"")}"></label></div>
+    <div class="panel"><div class="toolbar"><h2>What it costs</h2><button id="mAddCost" style="flex:0 0 auto">Add item</button></div>
+      ${(M.costs||[]).map((c,i)=>`<div class="mrow${c.status==="bought"?" done":""}"><span class="nm"><input type="text" class="nmi" id="mCn${i}" data-mcn="${i}" value="${esc(c.name)}" aria-label="Item">${c.notes?`<span class="hint">${esc(c.notes)}</span>`:""}</span>
+        <input type="number" id="mCl${i}" data-mc="${i}" data-k="low" min="0" step="1" value="${esc(c.low??0)}" aria-label="Low estimate"><input type="number" id="mCh${i}" data-mc="${i}" data-k="high" min="0" step="1" value="${esc(c.high??0)}" aria-label="High estimate">
+        <select id="mCs${i}" data-mc="${i}" data-k="status" aria-label="Status">${["planned","bought"].map(o=>`<option${c.status===o?" selected":""}>${o}</option>`).join("")}</select>
+        ${c.url&&/^https?:\/\//.test(c.url)?`<a class="lk" href="${esc(c.url)}" target="_blank" rel="noopener">Link</a>`:""}<button class="x" data-mcdel="${i}" aria-label="Remove ${esc(c.name)}">✕</button></div>`).join("")}
+      <div class="mproj"><span>Total</span><span>${money((M.costs||[]).reduce((a,c)=>a+(+c.low||0),0))}–${money((M.costs||[]).reduce((a,c)=>a+(+c.high||0),0))}${bought?` · ${money(bought)} bought`:""}</span></div></div>
+  </div><div class="stack">
+    ${(M.flags||[]).length?`<div class="panel"><h2>Watch out</h2>${M.flags.map(x=>`<div class="mflag">${esc(x)}</div>`).join("")}</div>`:""}
+    <div class="panel"><div class="toolbar"><h2>To-do</h2><button id="mAddTodo" style="flex:0 0 auto">Add</button></div>
+      ${todo.map(({x,i})=>`<div class="mrow${x.done?" done":""}"><input type="checkbox" id="mT${i}" data-mt="${i}"${x.done?" checked":""} aria-label="Done" style="width:auto"><span class="nm"><input type="text" class="nmi" id="mTx${i}" data-mtx="${i}" value="${esc(x.text)}" aria-label="To-do"></span><input type="date" class="due ${dueCls(x)}" id="mTd${i}" data-mtd="${i}" value="${esc(x.due||"")}" aria-label="Due date"><button class="x" data-mtdel="${i}" aria-label="Remove">✕</button></div>`).join("")}</div>
+    <div class="panel"><h2>Bike shortlist</h2>${(M.bikes||[]).map(b=>`<div class="mbike"><span><b>${esc(b.name)}</b>${b.pick?'<span class="pk">TOP PICK</span>':""}</span><span class="hint">${b.low||b.high?`${money(b.low||0)}–${money(b.high||0)} · `:""}${esc(b.notes||"")}</span>${b.url&&/^https?:\/\//.test(b.url)?`<a class="lk" style="align-self:flex-start;margin-top:2px" href="${esc(b.url)}" target="_blank" rel="noopener">Search listings</a>`:""}</div>`).join("")}
+      ${(M.links||[]).filter(l=>/^https?:\/\//.test(l.url||"")).map(l=>`<a class="lk" style="display:inline-block;margin:8px 6px 0 0" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join("")}</div>
+  </div></div><p class="hint" id="mMsg" style="margin-top:10px"></p>`}
+$("viewMoto").addEventListener("input",e=>{const el=e.target,d=el.dataset;if(!MOTO)return;const n=v=>Math.max(0,+v||0);
+  if(d.mf){MOTO.fund[d.mf]=n(el.value)}else if(d.mw!=null){MOTO.fund.weekly[+d.mw].amt=n(el.value)}
+  else if(d.mr){MOTO.fund.refund=MOTO.fund.refund||{};MOTO.fund.refund[d.mr]=d.mr==="amt"?n(el.value):el.value}
+  else if(d.mcn!=null){MOTO.costs[+d.mcn].name=el.value;motoSave();return}
+  else if(d.mtx!=null){MOTO.todo[+d.mtx].text=el.value;motoSave();return}
+  else if(d.mtd!=null){MOTO.todo[+d.mtd].due=el.value}
+  else if(d.mg){MOTO.goalDate=el.value}else if(d.mc!=null&&d.k!=="status"){MOTO.costs[+d.mc][d.k]=n(el.value)}else return;
+  motoSave();if(el.type!=="number")renderMoto();else{clearTimeout(motoRender);motoRender=setTimeout(()=>{const ae=document.activeElement,id=ae&&ae.id;renderMoto();const x=id&&$(id);if(x){x.focus()}},900)}});
+let motoRender=null;
+$("viewMoto").addEventListener("change",e=>{const el=e.target,d=el.dataset;if(!MOTO)return;
+  if(d.mc!=null&&d.k==="status"){MOTO.costs[+d.mc].status=el.value;motoSave();renderMoto()}
+  else if(d.mt!=null){MOTO.todo[+d.mt].done=el.checked;motoSave();renderMoto()}
+  else if(el.id==="mFile"&&el.files&&el.files[0]){const r=new FileReader();r.onload=()=>motoLoad(String(r.result));r.readAsText(el.files[0])}});
+$("viewMoto").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.id==="mLoad"){motoLoad($("mPaste").value);return}if(!MOTO)return;
+  if(b.id==="mAddCost"){MOTO.costs.push({name:"New item",low:0,high:0,status:"planned"});motoSave();renderMoto();return}
+  if(b.id==="mAddTodo"){MOTO.todo.push({text:"New to-do",due:"",done:false});motoSave();renderMoto();return}
+  if(b.dataset.mcdel!=null){if(!b.dataset.sure){b.dataset.sure="1";b.textContent="?";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="✕"}},2500);return}MOTO.costs.splice(+b.dataset.mcdel,1);motoSave();renderMoto()}
+  if(b.dataset.mtdel!=null){if(!b.dataset.sure){b.dataset.sure="1";b.textContent="?";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="✕"}},2500);return}MOTO.todo.splice(+b.dataset.mtdel,1);motoSave();renderMoto()}});
 /* ---------- views ---------- */
 const KIOSK=location.hash==="#live";if(KIOSK)document.body.classList.add("kiosk");
-let VIEW=KIOSK||location.hash==="#apps"?"apps":(()=>{try{return localStorage.getItem("rb.view")||"plan"}catch(e){return "plan"}})();
-function setView(v){VIEW=v;if(!KIOSK)try{localStorage.setItem("rb.view",v)}catch(e){}$("viewPlan").hidden=v!=="plan";$("planStats").hidden=v!=="plan";$("viewApps").hidden=v!=="apps";
-  $("v-plan").setAttribute("aria-selected",v==="plan");$("v-apps").setAttribute("aria-selected",v==="apps");if(v==="apps"){fetchHistory();renderApps()}}
+let VIEW=KIOSK||location.hash==="#apps"?"apps":location.hash==="#moto"?"moto":(()=>{try{return localStorage.getItem("rb.view")||"plan"}catch(e){return "plan"}})();
+function setView(v){VIEW=v;if(!KIOSK)try{localStorage.setItem("rb.view",v)}catch(e){}$("viewPlan").hidden=v!=="plan";$("planStats").hidden=v!=="plan";$("viewApps").hidden=v!=="apps";$("viewMoto").hidden=v!=="moto";
+  $("v-plan").setAttribute("aria-selected",v==="plan");$("v-apps").setAttribute("aria-selected",v==="apps");$("v-moto").setAttribute("aria-selected",v==="moto");if(v==="moto")renderMoto();if(v==="apps"){fetchHistory();renderApps()}}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)setView(b.dataset.view)});
 function setSync(){const kl=$("kioskLink");if(kl)kl.hidden=!(LIVE&&LIVE.apps&&LIVE.apps.length);
   $("sync").textContent=SRV?(LIVE&&LIVE.docker?"Running on your NAS · live stats on":"Running on your NAS"):DB?"Synced: orders, prices and apps save to this page":dbState==="off"?"Saving in this browser only":"Connecting…"}
@@ -532,6 +608,7 @@ function wireDB(){
   DB.doc("settings/budget").onSnapshot(d=>{const v=d.exists?(d.data()||{}).perCheck:null;if(typeof v==="number"&&perCheck!==v){perCheck=v;render()}},()=>{});
   DB.doc("plan/state").onSnapshot(d=>{if(planLoaded)return;planLoaded=true;const v=d.exists?d.data():null;
     if(v&&v.key===KEY&&v.w&&v.w.builds){W=JSON.parse(JSON.stringify(v.w));S=W.builds[W.active]||W.builds.upgrade;render()}else save()},()=>{planLoaded=true});
+  DB.doc("moto/plan").onSnapshot(d=>{if(!d.exists||motoDirty)return;MOTO=JSON.parse(JSON.stringify(d.data()));if(VIEW==="moto"){const ae=document.activeElement;if(!(ae&&$("viewMoto").contains(ae)&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName)))renderMoto()}},()=>{});
   DB.doc("nas/apps").onSnapshot(d=>{if(!d.exists)return;const v=JSON.parse(JSON.stringify(d.data()));const ae=document.activeElement;
     AP=v;if(LIVE)applyLiveApps();if(VIEW==="apps"){if(ae&&$("viewApps").contains(ae)&&ae.tagName==="INPUT")apRefresh();else renderApps()}},()=>{});
 }
