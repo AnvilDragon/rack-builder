@@ -110,6 +110,34 @@ tfoot td{font-weight:600;border-bottom:0}
 textarea{position:absolute;left:-9999px}
 .kiosk header,.kiosk .views,.kiosk .apps-grid,.kiosk #apStats,.kiosk .apmode{display:none!important}
 .kiosk .wrap{max-width:none}
+.kiosk #viewMoto{display:none!important}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.mgrid{grid-template-columns:minmax(0,1fr)}}
+.mstats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.mbar{height:10px;background:var(--bg);border:1px solid var(--line);border-radius:5px;overflow:hidden;margin-top:8px}
+.mbar i{display:block;height:100%;background:var(--accent)}
+.mrow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:7px 0;border-top:1px dashed var(--line)}
+.mrow:first-of-type{border-top:0}
+.mrow .nm{flex:1 1 160px;min-width:0}
+.mrow input[type=number]{width:92px;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.mrow input[type=date]{width:auto}
+.mrow select{width:auto}
+.mrow.done .nm,.mrow.done .nmi{text-decoration:line-through;color:var(--muted)}
+.mrow .nmi{border:0;background:none;padding:2px 0;width:100%;font:inherit;color:inherit}
+.mrow .nmi:focus-visible{outline:1px solid var(--accent);border-radius:3px}
+.mrow .nm .hint{display:block}
+.mrow .due{font-family:var(--mono);font-size:.78rem;color:var(--muted);width:auto}
+.mrow .due.late{color:var(--bad);font-weight:600}
+.mrow .due.soon{color:var(--accent);font-weight:600}
+.mrow .x{border:0;background:none;color:var(--muted);padding:2px 6px}
+.mflag{border-left:3px solid var(--accent);padding:6px 10px;margin:6px 0;font-size:.9rem;background:var(--bg);border-radius:0 5px 5px 0}
+.mbike{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px dashed var(--line)}
+.mbike:first-of-type{border-top:0}
+.mbike b{font-family:var(--display);text-transform:uppercase;letter-spacing:.04em}
+.mbike .pk{font-size:.7rem;font-weight:700;color:var(--accent);margin-left:6px;letter-spacing:.06em}
+.mproj{font-family:var(--mono);font-size:.82rem;font-variant-numeric:tabular-nums;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin-top:8px}
+.mempty{max-width:60ch}
+.mempty textarea{position:static;width:100%;min-height:90px;font-family:var(--mono);font-size:.78rem;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:6px}
 .views{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
 .views button{font-family:var(--display);text-transform:uppercase;letter-spacing:.06em;font-weight:600;padding:6px 14px}
 .views button[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -211,7 +239,7 @@ td select{width:auto;padding:2px 4px}
       <div class="stat total"><b id="sT">$0</b><span>Total cost</span></div>
     </div>
   </header>
-  <nav class="views" role="tablist" aria-label="View"><button id="v-plan" data-view="plan" role="tab">Build plan</button><button id="v-apps" data-view="apps" role="tab">NAS apps</button><a class="lk" id="kioskLink" href="#live" target="_blank" rel="noopener" hidden>Dashboard view</a><span class="sync" id="sync"></span></nav>
+  <nav class="views" role="tablist" aria-label="View"><button id="v-plan" data-view="plan" role="tab">Build plan</button><button id="v-apps" data-view="apps" role="tab">NAS apps</button><button id="v-moto" data-view="moto" role="tab">Motorbike</button><a class="lk" id="kioskLink" href="#live" target="_blank" rel="noopener" hidden>Dashboard view</a><span class="sync" id="sync"></span></nav>
 
   <div class="grid" id="viewPlan">
     <aside class="stack">
@@ -284,6 +312,7 @@ td select{width:auto;padding:2px 4px}
     </main>
   </div>
   <section id="viewApps" hidden></section>
+  <section id="viewMoto" hidden></section>
 </div>
 <textarea id="clip" aria-hidden="true"></textarea>
 
