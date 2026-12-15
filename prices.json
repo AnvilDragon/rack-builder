@@ -2,31 +2,31 @@
   "srf27": {
     "price": 950,
     "url": "https://sysracks.com/product/27u-39-depth-it-telecom-cabinet-srf-27-6-10/",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "Sysracks"
   },
   "srf22": {
     "price": 887.5,
     "url": "https://sysracks.com/product/22u-39-depth-it-telecom-cabinet-srf-22-6-10/",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "Sysracks"
   },
   "srf18": {
     "price": 837.5,
     "url": "https://sysracks.com/product/18u-39-depth-it-telecom-cabinet-srf-18-6-10/",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "Sysracks"
   },
   "sys22": {
     "price": 231.25,
     "url": "https://sysracks.com/product/22u-4-post-open-frame-19-network-server-rack/",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "Sysracks"
   },
   "cp1500": {
     "price": 359.95,
     "url": "https://www.newegg.com/p/2FT-0008-004B9",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "Newegg"
   },
   "l4500": {
@@ -37,98 +37,98 @@
   },
   "r4100": {
     "price": 129.99,
-    "url": "https://www.newegg.com/rosewill-rsv-r4100u-black/p/N82E16811147332",
-    "checked": "2026-12-03",
-    "source": "Newegg"
+    "url": "https://www.walmart.com/ip/Rosewill-RSV-R4100U-Server-Case-Rosewill-Rsv-r4100u-R/339452583",
+    "checked": "2026-12-15",
+    "source": "Walmart (sold by Rosewill)"
   },
   "istar": {
     "price": 64.99,
     "url": "https://www.newegg.com/p/1W8-003D-000C5",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "Newegg"
   },
   "crs309": {
     "price": 269,
     "url": "https://www.microcom.us/crs3091g8s-in.html",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "Microcom"
   },
   "protectli": {
-    "price": 529,
+    "price": 569,
     "url": "https://protectli.com/product/vp2440e/",
-    "checked": "2026-12-06",
-    "source": "Protectli ($499 base + $30 1U shelf)"
+    "checked": "2026-12-15",
+    "source": "Protectli ($539 base + $30 1U shelf)"
   },
   "arc12": {
     "price": 38.11,
     "url": "https://www.arctic.de/us/P12-Pro-LN-5-Pack/ACFAN00349A",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "ARCTIC US store"
   },
   "arc8": {
     "price": 10.99,
     "url": "https://www.arctic.de/us/P8-PWM-PST/ACFAN00150A",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "ARCTIC US store"
   },
   "nic82599": {
     "price": 40.93,
     "url": "https://www.newegg.com/intel-x520-da2/p/N82E16833106143",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "Newegg (Cloud Computing LLC)"
   },
   "x710": {
     "price": 127.23,
     "url": "https://www.newegg.com/p/17Z-0099-001S6",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "Newegg (Cloud Computing LLC)"
   },
   "sr": {
     "price": 8,
     "url": "https://store.10gtek.com/10gbase-sr-10g-sfp-850nm-300m-dual-lc-mmf-transceiver-intel-compatible-module/p-5227",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "10Gtek"
   },
   "om4": {
     "price": 16.22,
     "url": "https://store.10gtek.com/lc-to-lc-multimode-om4-50-125-m-duplex-15-meter/p-7509",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "10Gtek"
   },
   "dac": {
     "price": 9,
     "url": "https://store.10gtek.com/xdacbl1m-1-meter/p-4977",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "10Gtek"
   },
   "hba": {
     "price": 127.55,
     "url": "https://www.ebay.com/itm/166546713042",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "eBay (the Art of Server)"
   },
   "exos18": {
     "price": 750,
     "url": "https://www.newegg.com/seagate-exos-x18-st18000nm000j-18tb/p/1B4-00VK-00616",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "Newegg (E.O.L. Tech)"
   },
   "udmmax": {
     "price": 660,
     "url": "https://store.ui.com/us/en/products/udm-pro-max",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "Ubiquiti Store ($599 + surcharge)"
   },
   "smt1500": {
     "price": 920.99,
     "url": "https://www.newegg.com/apc-smt1500rm2uc-nema-5-15r/p/N82E16842301691",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "Newegg (IT Devices Online)"
   },
   "cx4712": {
     "price": 439,
     "url": "https://www.sliger.com/products/cx4712",
-    "checked": "2026-12-06",
+    "checked": "2026-12-15",
     "source": "Sliger"
   }
 }
