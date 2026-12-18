@@ -7,6 +7,12 @@ Two private home-lab apps in one container, behind one login:
 
 Open the app and create a login on first visit (10+ character password). First-time setup asks for a one-time **setup code**, which the container prints in its log on startup (TrueNAS: Apps > rack-builder > Logs; or set your own with `SETUP_CODE`). This stops anyone else on your network from claiming the login first. Then use the bar at the top to switch apps or sign out. Everything, including the live Docker stats, needs the login. Sessions last 30 days, five bad attempts lock sign-in for 15 minutes, and changing the password signs out other devices.
 
+## Pet Routine (`/pet/`)
+
+A third app slot for a private routine tracker. Its files are deliberately **not** in this public repo or image: they live in `pet/` inside the app's dataset and are uploaded once, signed in, through `POST /pet/api/files` (text files only: html, js, css, json). The server serves whatever is there, keeps the app's data in the `pet_kv` table in `hrt.db`, and gives the app's pages (only those) `script-src 'unsafe-inline'`, since it uses inline handlers.
+
+Its AI chat posts to `/pet/api/ai/chat`, which this server forwards to an OpenAI-compatible endpoint set by `AI_BASE_URL` (LiteLLM on the NAS), with `AI_API_KEY` added server-side so the key never reaches the browser. `AI_MODELS` limits which model names it may use. One reply at a time; `<think>` blocks are stripped.
+
 ## Install on TrueNAS
 
 1. **Pull the image.** The image is public, no token needed. In TrueNAS: Apps > Manage Images > Pull Image: name `ghcr.io/anvildragon/rack-builder`, tag `latest`.
@@ -47,7 +53,7 @@ The Data tab in HRT Log exports JSON (re-importable), CSV, or a SQLite backup. T
 
 ## Run locally
 
-`node server.js` (Node 22.13 or newer), then http://localhost:8080. Environment: `PORT`, `DATA_DIR` (default `./data`), `COOKIE_SECURE`, `SETUP_CODE`, `DOCKER_HOST_PROXY`, `LIVE_INTERVAL`, `PRICES_TOKEN`, `PRICES_REPO`, `PRICES_EVERY_HOURS`, `VAPID_CONTACT`.
+`node server.js` (Node 22.13 or newer), then http://localhost:8080. Environment: `PORT`, `DATA_DIR` (default `./data`), `COOKIE_SECURE`, `SETUP_CODE`, `DOCKER_HOST_PROXY`, `LIVE_INTERVAL`, `PRICES_TOKEN`, `PRICES_REPO`, `PRICES_EVERY_HOURS`, `VAPID_CONTACT`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODELS`, `AI_MAX_TOKENS`, `AI_TEMPERATURE`.
 
 ## Install on your iPhone
 

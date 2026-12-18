@@ -4,8 +4,9 @@
 //   /login.html           shared sign-in / first-time setup
 //   /rack/                Rack Builder (state in DATA_DIR/state.json, live NAS stats, weekly prices)
 //   /hrt/                 HRT Log (SQLite in DATA_DIR/hrt.db)
+//   /pet/                 Pet's Routine Tracker (key/value table pet_kv in hrt.db; AI chat via LiteLLM)
 //   /api/auth/*           login, logout, setup, status, password
-//   /rack/api/*, /hrt/api/*   app APIs (all require a session)
+//   /rack/api/*, /hrt/api/*, /pet/api/*   app APIs (all require a session)
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -34,6 +35,7 @@ CREATE TABLE IF NOT EXISTS labs(id INTEGER PRIMARY KEY, date TEXT NOT NULL, e2 R
 CREATE TABLE IF NOT EXISTS push_sub(endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS shots_date ON shots(date);
 CREATE INDEX IF NOT EXISTS labs_date ON labs(date);
+CREATE TABLE IF NOT EXISTS pet_kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;
 `);
 
 // =====================================================================================
@@ -459,27 +461,41 @@ function readBody(req, max = MAX_BODY) {
 }
 
 // ---------- static files (loaded once, pre-gzipped, ETag revalidation) ----------
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".json": "application/json; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 const statics = new Map();
-(function loadStatics(dir, base = "") {
+function addStatic(url, buf) {
+  const type = TYPES[path.extname(url)];
+  if (!type) return false;
+  const text = /^(text|image\/svg|application\/(manifest|json))|javascript/.test(type);
+  statics.set(url, { type, buf, gz: text ? zlib.gzipSync(buf, { level: 9 }) : null, etag: '"' + sha(buf.toString("base64")).slice(0, 20) + '"' });
+  return true;
+}
+function loadStatics(dir, base = "") {
   for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, f.name), url = base + "/" + f.name;
     if (f.isDirectory()) { loadStatics(p, url); continue; }
-    const buf = fs.readFileSync(p), type = TYPES[path.extname(f.name)];
-    if (!type) continue;
-    const text = /^(text|image\/svg|application\/manifest)|javascript/.test(type);
-    statics.set(url, { type, buf, gz: text ? zlib.gzipSync(buf, { level: 9 }) : null, etag: '"' + sha(buf.toString("base64")).slice(0, 20) + '"' });
+    if (f.isFile()) addStatic(url, fs.readFileSync(p));
   }
-})(path.join(__dirname, "public"));
+}
+loadStatics(path.join(__dirname, "public"));
+// Pet's Routine Tracker is private, so its files are not in this (public) repo or image:
+// they live in DATA_DIR/pet on the NAS dataset and are installed with POST /pet/api/files.
+const PET_DIR = path.join(DATA_DIR, "pet");
+if (fs.existsSync(PET_DIR)) loadStatics(PET_DIR, "/pet");
 function serveStatic(req, res, url) {
   const f = statics.get(url);
   if (!f) return send(res, 404, "Not found", { "Content-Type": "text/plain" });
   const h = { "Content-Type": f.type, ETag: f.etag, "Cache-Control": "private, no-cache", Vary: "Accept-Encoding" };
+  // Pet's Routine Tracker builds its markup with inline onclick handlers, which a strict
+  // script-src blocks. Only its own pages get 'unsafe-inline'; everything else, and every
+  // other policy directive (connect-src 'self' included), stays exactly as strict.
+  if (url.startsWith("/pet/") && f.type.startsWith("text/html")) h["Content-Security-Policy"] = PET_CSP;
   if (req.headers["if-none-match"] === f.etag) return send(res, 304, "", h);
   if (f.gz && /\bgzip\b/.test(req.headers["accept-encoding"] || "")) return send(res, 200, f.gz, { ...h, "Content-Encoding": "gzip", "Content-Length": f.gz.length });
   send(res, 200, f.buf, { ...h, "Content-Length": f.buf.length });
 }
 // Files anyone may fetch before signing in. Everything else under /rack/ and /hrt/ needs a session.
+const PET_CSP = SEC["Content-Security-Policy"].replace("script-src 'self'", "script-src 'self' 'unsafe-inline'");
 const PUBLIC_FILES = new Set(["/login.html", "/login.js", "/login.css", "/manifest.webmanifest"]);
 const isPublic = p => PUBLIC_FILES.has(p) || p.startsWith("/icons/");
 
@@ -873,12 +889,103 @@ async function rackApi(req, res, url) {
   return json(res, 404, { error: "not found" });
 }
 
+// =====================================================================================
+// Pet's Routine Tracker: key/value storage, app file installs, AI chat proxy
+// =====================================================================================
+// The app was written for a platform with an async key/value store; public/pet/platform.js
+// maps that onto these endpoints. Keys are the app's own fixed names (pet_tasks, pet_hrt...).
+const PET_KEY = /^pet_[a-z0-9_]{1,48}$/;
+// App file installs: text files only, plain relative paths, no "..", no hidden names.
+const PET_FILE = /^(?:[a-z0-9][a-z0-9_-]{0,40}\/){0,3}[a-z0-9][a-z0-9_.-]{0,80}\.(html|js|css|json)$/i;
+const PET_MAX_VALUE = 4 * 1024 * 1024;
+// AI replies go browser -> this server -> LiteLLM (ai-router) -> Strata, so the browser
+// never needs the LiteLLM key or a direct route to the PC. Unset AI_BASE_URL turns it off.
+const AI_BASE_URL = (process.env.AI_BASE_URL || "").replace(/\/+$/, "");
+const AI_API_KEY = process.env.AI_API_KEY || "";
+const AI_MODELS = (process.env.AI_MODELS || "").split(",").map(s => s.trim()).filter(Boolean);
+const AI_MAX_TOKENS = Math.min(Math.max(+process.env.AI_MAX_TOKENS || 500, 50), 4000);
+const AI_TEMPERATURE = Number.isFinite(+process.env.AI_TEMPERATURE) && process.env.AI_TEMPERATURE !== "" ? +process.env.AI_TEMPERATURE : 0.9;
+const AI_TIMEOUT_MS = 170e3;
+const aiHeaders = () => ({ "Content-Type": "application/json", ...(AI_API_KEY ? { Authorization: "Bearer " + AI_API_KEY } : {}) });
+// Qwen3-family models can open with a <think>...</think> block; the chat only wants the reply.
+const stripThinking = t => String(t || "").replace(/<think>[\s\S]*?(<\/think>|$)/gi, "").trim();
+let aiBusy = false;
+
+async function petApi(req, res, url) {
+  const m = req.method;
+  if (url === "/pet/api/kv" && m === "GET") {
+    const items = {};
+    for (const r of db.prepare("SELECT k, v FROM pet_kv").all()) items[r.k] = r.v;
+    return json(res, 200, { items });
+  }
+  if (url === "/pet/api/kv" && m === "POST") {
+    const b = await readBody(req, PET_MAX_VALUE + 4096);
+    if (typeof b.key !== "string" || !PET_KEY.test(b.key) || typeof b.value !== "string" || b.value.length > PET_MAX_VALUE) return json(res, 400, { error: "bad item" });
+    db.prepare("INSERT INTO pet_kv(k, v) VALUES(?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").run(b.key, b.value);
+    return json(res, 200, { ok: true });
+  }
+  if (url === "/pet/api/kv/delete" && m === "POST") {
+    const b = await readBody(req, 4096);
+    if (typeof b.key !== "string" || !PET_KEY.test(b.key)) return json(res, 400, { error: "bad key" });
+    db.prepare("DELETE FROM pet_kv WHERE k = ?").run(b.key);
+    return json(res, 200, { ok: true });
+  }
+  if (url === "/pet/api/files" && m === "POST") {
+    const b = await readBody(req, 4 * 1024 * 1024);
+    if (typeof b.path !== "string" || !PET_FILE.test(b.path) || b.path.split("/").some(x => x.startsWith(".")) || typeof b.content !== "string") return json(res, 400, { error: "bad file" });
+    const buf = Buffer.from(b.content, "utf8");
+    const target = path.join(PET_DIR, b.path);
+    if (!target.startsWith(PET_DIR + path.sep)) return json(res, 400, { error: "bad file" });
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target + ".tmp", buf); fs.renameSync(target + ".tmp", target);
+    addStatic("/pet/" + b.path, buf);
+    return json(res, 200, { ok: true, bytes: buf.length });
+  }
+  if (url === "/pet/api/files" && m === "GET") {
+    return json(res, 200, { files: [...statics.keys()].filter(k => k.startsWith("/pet/")).sort() });
+  }
+  if (url === "/pet/api/ai/models" && m === "GET") {
+    if (!AI_BASE_URL) return json(res, 200, { models: [] });
+    try {
+      const r = await fetch(AI_BASE_URL + "/models", { headers: aiHeaders(), signal: AbortSignal.timeout(8000) });
+      const j = await r.json();
+      const ids = (Array.isArray(j.data) ? j.data : []).map(x => x && x.id).filter(id => typeof id === "string" && id.length <= 200);
+      const allowed = AI_MODELS.length ? ids.filter(id => AI_MODELS.includes(id)) : ids;
+      return json(res, 200, { models: allowed.map(id => ({ id, title: id === "roleplay" ? "Strata roleplay" : id, capabilitySummary: "local" })) });
+    } catch { return json(res, 200, { models: [] }); }
+  }
+  if (url === "/pet/api/ai/chat" && m === "POST") {
+    if (!AI_BASE_URL) return json(res, 503, { error: "AI_UNAVAILABLE" });
+    const b = await readBody(req, 200_000);
+    const msgs = b.messages;
+    const okMsg = x => x && ["system", "user", "assistant"].includes(x.role) && typeof x.content === "string" && x.content.length <= 12000;
+    if (typeof b.model !== "string" || !b.model || b.model.length > 200 || (AI_MODELS.length && !AI_MODELS.includes(b.model))
+      || !Array.isArray(msgs) || !msgs.length || msgs.length > 40 || !msgs.every(okMsg)) return json(res, 400, { error: "bad request" });
+    // One reply at a time: a second tap shouldn't queue another long generation on the GPU.
+    if (aiBusy) return json(res, 429, { error: "AI_BUSY" });
+    aiBusy = true;
+    try {
+      const r = await fetch(AI_BASE_URL + "/chat/completions", {
+        method: "POST", headers: aiHeaders(), signal: AbortSignal.timeout(AI_TIMEOUT_MS),
+        body: JSON.stringify({ model: b.model, messages: msgs.map(x => ({ role: x.role, content: x.content })), temperature: AI_TEMPERATURE, max_tokens: AI_MAX_TOKENS }),
+      });
+      if (!r.ok) { console.error("pet ai: upstream", r.status, (await r.text().catch(() => "")).slice(0, 300)); return json(res, 502, { error: "AI_UPSTREAM" }); }
+      const j = await r.json();
+      const text = stripThinking(j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content);
+      return json(res, 200, { text });
+    } catch (e) {
+      return json(res, e && e.name === "TimeoutError" ? 504 : 502, { error: e && e.name === "TimeoutError" ? "AI_TIMEOUT" : "AI_UNREACHABLE" });
+    } finally { aiBusy = false; }
+  }
+  return json(res, 404, { error: "not found" });
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url, "http://x"), p = u.pathname, m = req.method;
     if (p === "/healthz") return send(res, 200, "ok", { "Content-Type": "text/plain" });
 
-    if (p.startsWith("/api/") || p.startsWith("/rack/api/") || p.startsWith("/hrt/api/")) {
+    if (p.startsWith("/api/") || p.startsWith("/rack/api/") || p.startsWith("/hrt/api/") || p.startsWith("/pet/api/")) {
       if (m !== "GET" && m !== "HEAD") {
         // CSRF: same-origin only when Origin is sent (plus SameSite=Strict cookie, the actual
         // primary defense — a cross-site request never carries the cookie regardless of Origin).
@@ -898,6 +1005,7 @@ const server = http.createServer(async (req, res) => {
       if (!authed(req)) return json(res, 401, { error: "auth" });
       if (p.startsWith("/rack/api/")) return await rackApi(req, res, p);
       if (p.startsWith("/hrt/api/")) return await hrtApi(req, res, p, u.searchParams);
+      if (p.startsWith("/pet/api/")) return await petApi(req, res, p);
       return json(res, 404, { error: "not found" });
     }
 
@@ -909,7 +1017,7 @@ const server = http.createServer(async (req, res) => {
       return redirect(res, "/login.html" + next);
     }
     if (p === "/") return redirect(res, "/rack/");
-    if (p === "/rack" || p === "/hrt") return redirect(res, p + "/");
+    if (p === "/rack" || p === "/hrt" || p === "/pet") return redirect(res, p + "/");
     return serveStatic(req, res, p.endsWith("/") ? p + "index.html" : p);
   } catch (e) {
     if (e.code === 413 || e.code === 400) return json(res, e.code, { error: e.message });
@@ -917,6 +1025,6 @@ const server = http.createServer(async (req, res) => {
   }
 });
 server.keepAliveTimeout = 65e3; server.headersTimeout = 20e3; server.requestTimeout = 30e3;
-server.listen(PORT, "0.0.0.0", () => console.log(`Rack Builder + HRT Log listening on :${PORT}, data in ${DATA_DIR}`));
+server.listen(PORT, "0.0.0.0", () => console.log(`Rack Builder + HRT Log + Pet listening on :${PORT}, data in ${DATA_DIR}`));
 const stop = () => { server.close(() => { try { db.exec("PRAGMA wal_checkpoint(TRUNCATE)"); db.close(); } catch {} process.exit(0); }); setTimeout(() => process.exit(0), 5000).unref(); };
 process.on("SIGTERM", stop); process.on("SIGINT", stop);

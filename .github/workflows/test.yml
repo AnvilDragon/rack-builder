@@ -45,6 +45,8 @@ jobs:
           expect "$(code $B/icons/icon-180.png)" 200 "icon is public"
           expect "$(code $B/rack/api/live)" 401 "signed-out rack api blocked"
           expect "$(code $B/hrt/api/state)" 401 "signed-out hrt api blocked"
+          expect "$(code $B/pet/api/kv)" 401 "signed-out pet api blocked"
+          expect "$(code $B/pet/)" 302 "signed-out /pet/ redirects"
           expect "$(code $B/server.js)" 302 "source not served"
 
           expect "$(code -X POST $B/api/auth/setup -H "$J" -d '{"username":"ci-user","password":"correct horse battery","code":"wrong"}')" 403 "setup rejects wrong code"
@@ -104,6 +106,21 @@ jobs:
           curl -s -b jar -o backup.db "$B/hrt/api/export?format=sqlite"
           if [ "$(head -c 15 backup.db)" != "SQLite format 3" ]; then echo "FAIL sqlite export is not a database"; exit 1; fi; echo "ok   sqlite export is a database"
           if grep -a -q "scrypt" backup.db; then echo "FAIL sqlite export contains the password hash"; exit 1; fi; echo "ok   sqlite export has no password hash"
+
+          # Pet Routine: key/value round trip, file install path checks, AI off without config
+          expect "$(code -b jar -X POST $B/pet/api/kv -H "$J" -d '{"key":"pet_ci","value":"[1,2]"}')" 200 "pet kv save"
+          curl -s -b jar $B/pet/api/kv | grep -qF '"pet_ci":"[1,2]"'
+          echo "ok   pet kv persisted"
+          expect "$(code -b jar -X POST $B/pet/api/kv -H "$J" -d '{"key":"../x","value":"1"}')" 400 "pet kv rejects bad key"
+          expect "$(code -b jar -X POST $B/pet/api/files -H "$J" -d '{"path":"../server.js","content":"x"}')" 400 "pet file install rejects path escape"
+          expect "$(code -b jar -X POST $B/pet/api/files -H "$J" -d '{"path":"a.sh","content":"x"}')" 400 "pet file install rejects other types"
+          expect "$(code -b jar -X POST $B/pet/api/files -H "$J" -d '{"path":"index.html","content":"<p>ci</p>"}')" 200 "pet file install"
+          expect "$(code -b jar $B/pet/)" 200 "/pet/ serves the installed page"
+          curl -sI -b jar $B/pet/ | grep -i '^content-security-policy:' | grep -q "script-src 'self' 'unsafe-inline'"
+          echo "ok   pet page gets its own script policy"
+          if curl -sI -b jar $B/hrt/ | grep -i '^content-security-policy:' | grep -q "unsafe-inline'; style"; then echo "FAIL hrt page got the relaxed script policy"; exit 1; fi
+          echo "ok   other pages keep the strict script policy"
+          expect "$(code -b jar -X POST $B/pet/api/ai/chat -H "$J" -d '{"model":"roleplay","messages":[{"role":"user","content":"hi"}]}')" 503 "pet ai off without AI_BASE_URL"
 
           # Wrong password / lockout
           expect "$(code -X POST $B/api/auth/login -H "$J" -d '{"username":"ci-user","password":"nope-nope-nope"}')" 401 "wrong password rejected"
