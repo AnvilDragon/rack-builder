@@ -7,13 +7,15 @@
       try {
         var u = new URL(typeof input === "string" ? input : input.url, location.href);
         if (r.status === 401 && u.origin === location.origin && u.pathname.indexOf("/api/auth/") !== 0)
-          location.replace("/login.html?next=" + encodeURIComponent(location.pathname));
+          (window.self !== window.top ? window.top.location : location).replace("/login.html?next=" + encodeURIComponent((window.self !== window.top ? window.top.location : location).pathname));
       } catch (e) {}
       return r;
     });
   };
 
-  var apps = [["/rack/", "Rack Builder"], ["/hrt/", "HRT Log"], ["/pet/", "Pet Routine"]];
+  // HRT Log lives inside Pet Routine's HRT tab now; /hrt/ still works on its own if opened directly.
+  var apps = [["/rack/", "Rack Builder"], ["/pet/", "Pet Routine"]];
+  var framed = window.self !== window.top;
   // A literal trans-flag stripe under the nav bar — present in both themes as a fixed brand mark.
   var css = ".appnav{position:relative;display:flex;align-items:center;gap:4px;padding:6px 12px;font:600 13px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;" +
     "background:Canvas;color:CanvasText;border-bottom:1px solid rgba(128,128,128,.35)}" +
@@ -42,5 +44,7 @@
     document.body.insertBefore(nav, document.body.firstChild);
   }
   if (location.hash === "#live") return; // full-screen dashboard view stays clean
+  // Inside Pet Routine's HRT tab the outer page already has the bar.
+  if (framed) return;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
 })();

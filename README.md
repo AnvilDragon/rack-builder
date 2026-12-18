@@ -9,7 +9,7 @@ Open the app and create a login on first visit (10+ character password). First-t
 
 ## Pet Routine (`/pet/`)
 
-A third app slot for a private routine tracker. Its files are deliberately **not** in this public repo or image: they live in `pet/` inside the app's dataset and are uploaded once, signed in, through `POST /pet/api/files` (text files only: html, js, css, json). The server serves whatever is there, keeps the app's data in the `pet_kv` table in `hrt.db`, and gives the app's pages (only those) `script-src 'unsafe-inline'`, since it uses inline handlers.
+A third app slot for a private routine tracker. Its files are deliberately **not** in this public repo or image: they live in `pet/` inside the app's dataset and are uploaded once, signed in, through `POST /pet/api/files` (text files only: html, js, css, json). The server serves whatever is there, keeps the app's data in the `pet_kv` table in `hrt.db`, and gives the app's pages (only those) `script-src 'unsafe-inline'`, since it uses inline handlers. Its HRT tab shows HRT Log (`/hrt/`) in a same-site frame, so there is one HRT log; HRT Log's pages are the only ones that allow framing, and only by this site. The app switcher lists Rack Builder and Pet Routine; `/hrt/` still opens on its own.
 
 Its AI chat posts to `/pet/api/ai/chat`, which this server forwards to an OpenAI-compatible endpoint set by `AI_BASE_URL` (LiteLLM on the NAS), with `AI_API_KEY` added server-side so the key never reaches the browser. `AI_MODELS` limits which model names it may use. One reply at a time; `<think>` blocks are stripped.
 
