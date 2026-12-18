@@ -13,7 +13,7 @@
     });
   };
 
-  var apps = [["/rack/", "Rack Builder"], ["/hrt/", "HRT Log"]];
+  var apps = [["/rack/", "Rack Builder"], ["/hrt/", "HRT Log"], ["/pet/", "Pet Routine"]];
   // A literal trans-flag stripe under the nav bar — present in both themes as a fixed brand mark.
   var css = ".appnav{position:relative;display:flex;align-items:center;gap:4px;padding:6px 12px;font:600 13px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;" +
     "background:Canvas;color:CanvasText;border-bottom:1px solid rgba(128,128,128,.35)}" +

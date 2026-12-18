@@ -1,5 +1,5 @@
 # TrueNAS: Apps > Discover Apps > (three dots) > Install via YAML
-# One container runs Rack Builder (/rack/) and HRT Log (/hrt/) behind one login.
+# One container runs Rack Builder (/rack/), HRT Log (/hrt/) and Pet Routine (/pet/) behind one login.
 # Change /mnt/POOL/apps/rack-builder to your dataset. Open http://<NAS IP>:30251
 #
 # https-proxy terminates a LAN-only self-signed HTTPS at https://<NAS IP>:30252. Push
@@ -31,6 +31,12 @@ services:
                                                                # (403 BadJwtToken) - Firefox/Chrome don't care.
                                                                # Put a mailto: or https: contact you actually
                                                                # control here, or Safari/iOS reminders won't work.
+      # Pet Routine's AI chat goes through this server to LiteLLM (ai-router) on the NAS.
+      # Remove AI_BASE_URL to turn AI chat off. AI_API_KEY is LiteLLM's master key
+      # (the STRATA_API_KEY value from the ai-router app). Paste it yourself; never commit it.
+      - AI_BASE_URL=http://192.168.0.108:18082/v1
+      - AI_API_KEY=paste-your-litellm-key-here
+      - AI_MODELS=roleplay   # comma list of LiteLLM model names the chat may use; empty = all
     ports:
       - "30251:8080"
     volumes:
