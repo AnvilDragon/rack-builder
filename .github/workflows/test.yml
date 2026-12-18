@@ -120,6 +120,11 @@ jobs:
           echo "ok   pet page gets its own script policy"
           if curl -sI -b jar $B/hrt/ | grep -i '^content-security-policy:' | grep -q "unsafe-inline'; style"; then echo "FAIL hrt page got the relaxed script policy"; exit 1; fi
           echo "ok   other pages keep the strict script policy"
+          curl -sI -b jar $B/hrt/ | grep -qi "^x-frame-options: sameorigin"
+          curl -sI -b jar $B/hrt/ | grep -i '^content-security-policy:' | grep -q "frame-ancestors 'self'"
+          echo "ok   HRT Log may be framed by this site only (Pet Routine's HRT tab)"
+          curl -sI -b jar $B/rack/ | grep -qi "^x-frame-options: deny"
+          echo "ok   Rack Builder still can't be framed"
           expect "$(code -b jar -X POST $B/pet/api/ai/chat -H "$J" -d '{"model":"roleplay","messages":[{"role":"user","content":"hi"}]}')" 503 "pet ai off without AI_BASE_URL"
 
           # Wrong password / lockout

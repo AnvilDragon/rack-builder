@@ -490,12 +490,19 @@ function serveStatic(req, res, url) {
   // script-src blocks. Only its own pages get 'unsafe-inline'; everything else, and every
   // other policy directive (connect-src 'self' included), stays exactly as strict.
   if (url.startsWith("/pet/") && f.type.startsWith("text/html")) h["Content-Security-Policy"] = PET_CSP;
+  // Pet Routine's HRT tab shows HRT Log in a frame. Only HRT Log's pages may be framed, and
+  // only by this same site.
+  if (url.startsWith("/hrt/") && f.type.startsWith("text/html")) {
+    h["Content-Security-Policy"] = HRT_CSP;
+    h["X-Frame-Options"] = "SAMEORIGIN";
+  }
   if (req.headers["if-none-match"] === f.etag) return send(res, 304, "", h);
   if (f.gz && /\bgzip\b/.test(req.headers["accept-encoding"] || "")) return send(res, 200, f.gz, { ...h, "Content-Encoding": "gzip", "Content-Length": f.gz.length });
   send(res, 200, f.buf, { ...h, "Content-Length": f.buf.length });
 }
 // Files anyone may fetch before signing in. Everything else under /rack/ and /hrt/ needs a session.
 const PET_CSP = SEC["Content-Security-Policy"].replace("script-src 'self'", "script-src 'self' 'unsafe-inline'");
+const HRT_CSP = SEC["Content-Security-Policy"].replace("frame-ancestors 'none'", "frame-ancestors 'self'");
 const PUBLIC_FILES = new Set(["/login.html", "/login.js", "/login.css", "/manifest.webmanifest"]);
 const isPublic = p => PUBLIC_FILES.has(p) || p.startsWith("/icons/");
 
