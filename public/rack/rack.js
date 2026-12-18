@@ -472,8 +472,8 @@ $("viewApps").addEventListener("click",e=>{const m=e.target.closest("[data-apmod
 $("exportData").addEventListener("click",()=>{const data={rackBuilder:1,orders:DB?ORD:(S.orders||{}),settings:{perCheck:getPerCheck()},apps:apState(),plan:{key:KEY,w:W},moto:MOTO};
   const txt=JSON.stringify(data);const done=()=>{$("xferMsg").textContent="Copied. Paste it into the other copy's import box."};
   navigator.clipboard?.writeText(txt).then(done).catch(()=>{const b=$("importBox");b.value=txt;b.select();$("xferMsg").textContent="Copy was blocked here, so the data is in the box below. Select it and copy."})});
-$("importData").addEventListener("click",async()=>{let d;try{d=JSON.parse($("importBox").value)}catch(e){$("xferMsg").textContent="That isn't Rack Builder data. Copy it again from the other copy.";return}
-  if(!d||d.rackBuilder!==1){$("xferMsg").textContent="That isn't Rack Builder data.";return}
+$("importData").addEventListener("click",async()=>{let d;try{d=JSON.parse($("importBox").value)}catch(e){$("xferMsg").textContent="That isn't Dragon Planner data. Copy it again from the other copy.";return}
+  if(!d||d.rackBuilder!==1){$("xferMsg").textContent="That isn't Dragon Planner data.";return}
   try{if(d.plan&&d.plan.w&&d.plan.w.builds){W=d.plan.w;S=W.builds[W.active]||W.builds.upgrade;save()}
     if(d.apps&&Array.isArray(d.apps.apps)){AP=d.apps;apSave()}
     if(d.settings&&typeof d.settings.perCheck==="number"){perCheck=d.settings.perCheck;try{localStorage.setItem("rb.perCheck",perCheck)}catch(e){}if(DB)await DB.doc("settings/budget").set({perCheck})}
