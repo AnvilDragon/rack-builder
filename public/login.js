@@ -21,7 +21,7 @@
     mode = m;
     var isSetup = m === "setup", isReset = m === "reset", extra = isSetup || isReset;
     $("title").textContent = isSetup ? "Create your login" : isReset ? "Reset password" : "Sign in";
-    $("sub").textContent = isSetup ? "This one login will protect Rack Builder and HRT Log." : isReset ? "Check the container log for a one-time reset code, then set a new password." : "Rack Builder and HRT Log share this login.";
+    $("sub").textContent = isSetup ? "This one login will protect Dragon Planner and Pet Routine." : isReset ? "Check the container log for a one-time reset code, then set a new password." : "Rack Builder and HRT Log share this login.";
     $("go").textContent = isSetup ? "Create account" : isReset ? "Reset password" : "Sign in";
     $("urow").hidden = isReset;
     $("u").required = !isReset;

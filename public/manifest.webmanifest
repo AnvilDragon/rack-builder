@@ -1,6 +1,6 @@
 {
-  "name": "Rack Builder + HRT Log",
-  "short_name": "Rack & HRT",
+  "name": "Dragon Planner + Pet Routine",
+  "short_name": "Dragon Planner",
   "description": "Home lab rack planner and HRT log",
   "start_url": "/",
   "scope": "/",

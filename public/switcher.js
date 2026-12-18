@@ -1,4 +1,4 @@
-// Shared by Rack Builder and HRT Log: a slim bar to switch apps / sign out, and
+// Shared by Dragon Planner, HRT Log and Pet Routine: a slim bar to switch apps / sign out, and
 // a global "session ended" redirect to the shared login page.
 (function () {
   var f = window.fetch;
@@ -14,7 +14,7 @@
   };
 
   // HRT Log lives inside Pet Routine's HRT tab now; /hrt/ still works on its own if opened directly.
-  var apps = [["/rack/", "Rack Builder"], ["/pet/", "Pet Routine"]];
+  var apps = [["/rack/", "Dragon Planner"], ["/pet/", "Pet Routine"]];
   var framed = window.self !== window.top;
   // A literal trans-flag stripe under the nav bar — present in both themes as a fixed brand mark.
   var css = ".appnav{position:relative;display:flex;align-items:center;gap:4px;padding:6px 12px;font:600 13px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;" +
